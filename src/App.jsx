@@ -8,6 +8,7 @@ import PlayerScreen from "./components/PlayerScreen";
 import MiniPlayer from "./components/MiniPlayer";
 import AddSongModal from "./components/AddSongModal";
 import SpotlightGallery from "./components/SpotlightGallery";
+import BirthdayIntro from "./components/BirthdayIntro";
 
 function App() {
   const [theme, setThemeState] = useState("pastel"); // pastel | studio | neon
@@ -24,6 +25,9 @@ function App() {
   // when opening from gallery, tell PlayerScreen to jump to a time
   // shape: { songId, time_sec } or null
   const [pendingSpotlight, setPendingSpotlight] = useState(null);
+
+  // birthday intro screen
+  const [showIntro, setShowIntro] = useState(true);
 
   const themeClasses = getThemeClasses(theme);
 
@@ -56,6 +60,27 @@ function App() {
       console.error("Failed to save user songs", e);
     }
   }, [userSongs]);
+
+  // Show birthday intro only once per browser
+  useEffect(() => {
+    try {
+      const seen = window.localStorage.getItem("tuneplay_birthday_seen");
+      if (seen === "yes") {
+        setShowIntro(false);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleIntroClose = () => {
+    setShowIntro(false);
+    try {
+      window.localStorage.setItem("tuneplay_birthday_seen", "yes");
+    } catch {
+      // ignore
+    }
+  };
 
   const allSongs = [...MOCK_SONGS, ...userSongs];
 
@@ -135,6 +160,11 @@ function App() {
 
       {/* Content layer */}
       <div className="relative flex flex-col min-h-screen">
+        {/* Birthday intro overlay */}
+        {showIntro && (
+          <BirthdayIntro themeClasses={themeClasses} onClose={handleIntroClose} />
+        )}
+
         {/* Header */}
         <header
           className={`flex items-center justify-between px-4 py-3 sm:px-8 border-b ${themeClasses.border} ${themeClasses.headerBg} backdrop-blur-md/80`}
@@ -147,12 +177,23 @@ function App() {
               🎧
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="text-sm sm:text-base font-semibold tracking-tight">
-                TunePlay
-              </span>
-              <span className="text-[11px] sm:text-xs text-slate-500/80">
-                Tiny studio for your favourite moods
-              </span>
+              <div className="flex items-center gap-1">
+                <span className="text-sm sm:text-base font-semibold tracking-tight">
+                  TunePlay
+                </span>
+                <span className="text-[13px] sm:text-sm">
+                  <span className="ml-1 text-rose-400 animate-pulse">❤️</span>
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] sm:text-xs text-slate-500/80">
+                  Tiny studio for your favourite moods
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/70 bg-rose-50/60 px-2 py-[2px] text-[9px] text-rose-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse" />
+                  <span>Birthday edition</span>
+                </span>
+              </div>
             </div>
           </div>
 

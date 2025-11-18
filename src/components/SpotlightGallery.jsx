@@ -21,6 +21,9 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
   const [entries, setEntries] = useState([]);
   const [filterMood, setFilterMood] = useState("all");
 
+  const [slideshowOpen, setSlideshowOpen] = useState(false);
+  const [slideshowIndex, setSlideshowIndex] = useState(0);
+
   // Load all spotlights from localStorage for all songs
   useEffect(() => {
     const moodMap = {};
@@ -44,7 +47,7 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
             id: spot.id,
             text: spot.text,
             time_sec: spot.time_sec,
-            note: spot.note || "",   // 🔹 include note
+            note: spot.note || "",
             songId: song.id,
             songTitle: song.title,
             mood: song.mood,
@@ -127,8 +130,14 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
       ? entries
       : entries.filter((e) => e.mood === filterMood);
 
+  const handleOpenSlideshow = () => {
+    if (!filteredEntries.length) return;
+    setSlideshowIndex(0);
+    setSlideshowOpen(true);
+  };
+
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6 relative">
       {/* Header row */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
@@ -147,12 +156,23 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
           </p>
         </div>
 
-        <button
-          onClick={onBack}
-          className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition active:scale-95`}
-        >
-          ← Back to player
-        </button>
+        <div className="flex flex-col items-end gap-2">
+          {filteredEntries.length > 0 && (
+            <button
+              onClick={handleOpenSlideshow}
+              className="text-[11px] sm:text-xs px-3 py-1.5 rounded-full border border-slate-200 bg-white/80 hover:bg-slate-50 transition active:scale-95 flex items-center gap-1 shadow-sm"
+            >
+              <span>🎬</span>
+              <span>Memories slideshow</span>
+            </button>
+          )}
+          <button
+            onClick={onBack}
+            className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition active:scale-95`}
+          >
+            ← Back to player
+          </button>
+        </div>
       </div>
 
       {/* Mood filter */}
@@ -198,6 +218,15 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
             />
           ))}
         </div>
+      )}
+
+      {slideshowOpen && (
+        <SlideshowOverlay
+          entries={filteredEntries}
+          index={slideshowIndex}
+          onChangeIndex={setSlideshowIndex}
+          onClose={() => setSlideshowOpen(false)}
+        />
       )}
     </div>
   );
@@ -305,6 +334,143 @@ function SpotlightCard({ entry, onDelete, onOpen, onEditNote, index }) {
           >
             📝 {entry.note ? "Edit note" : "Add note"}
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Full-screen slideshow of spotlight entries (text + note).
+ */
+function SlideshowOverlay({ entries, index, onChangeIndex, onClose }) {
+  const hasEntries = entries && entries.length > 0;
+  const current = hasEntries ? entries[index % entries.length] : null;
+
+  // auto-advance every 6.5 seconds
+  useEffect(() => {
+    if (!hasEntries) return;
+    const timer = setTimeout(() => {
+      onChangeIndex((prev) =>
+        prev == null ? 0 : (prev + 1) % entries.length
+      );
+    }, 6500);
+    return () => clearTimeout(timer);
+  }, [entries, hasEntries, index, onChangeIndex]);
+
+  if (!current) return null;
+
+  const timeLabel = formatTime(current.time_sec);
+
+  const bgGradient =
+    current.mood === "chill"
+      ? "from-sky-500/60 via-slate-900 to-slate-950"
+      : current.mood === "energetic"
+      ? "from-orange-500/70 via-slate-900 to-slate-950"
+      : current.mood === "dance"
+      ? "from-fuchsia-500/70 via-slate-900 to-slate-950"
+      : current.mood === "sing"
+      ? "from-rose-500/70 via-slate-900 to-slate-950"
+      : "from-indigo-500/60 via-slate-900 to-slate-950";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-md" />
+
+      {/* Gradient halo */}
+      <div
+        className={`absolute inset-6 rounded-[2.5rem] bg-gradient-to-br ${bgGradient} opacity-90`}
+      />
+
+      {/* Content card */}
+      <div className="relative z-10 max-w-2xl w-full mx-4 rounded-[2rem] border border-white/15 bg-slate-950/75 px-6 py-5 sm:px-8 sm:py-7 shadow-[0_24px_80px_rgba(15,23,42,0.9)] flex flex-col gap-4">
+        {/* Top row: label + close */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[11px] text-slate-200/80">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Memories slideshow</span>
+            <span className="text-slate-400">
+              • {index + 1} / {entries.length}
+            </span>
+          </div>
+          <button
+            onClick={onClose}
+            className="h-7 w-7 rounded-full bg-slate-900/80 border border-slate-700 flex items-center justify-center text-xs text-slate-300 hover:bg-slate-800 active:scale-95"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Main text */}
+        <div className="flex flex-col gap-3 mt-1">
+          <p className="text-xl sm:text-2xl font-semibold text-slate-50 leading-snug">
+            “{current.text}”
+          </p>
+          {current.note && (
+            <p className="text-[12px] sm:text-sm text-slate-300/90 italic">
+              {current.note}
+            </p>
+          )}
+        </div>
+
+        {/* Song meta + controls */}
+        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-10 w-10 rounded-xl overflow-hidden bg-slate-700 flex-shrink-0">
+              {current.thumb_url && (
+                <img
+                  src={current.thumb_url}
+                  alt={current.songTitle}
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs font-medium text-slate-100 truncate">
+                {current.songTitle}
+              </span>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900/70 px-2 py-0.5 text-[10px] text-slate-200">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span className="truncate max-w-[90px] sm:max-w-[120px]">
+                    {current.moodLabel}
+                  </span>
+                </span>
+                {timeLabel && (
+                  <span className="text-[10px] text-slate-400">
+                    {timeLabel}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Controls */}
+          <div className="flex items-center gap-2 justify-end">
+            <button
+              onClick={() =>
+                onChangeIndex((prev) =>
+                  prev == null
+                    ? 0
+                    : (prev - 1 + entries.length) % entries.length
+                )
+              }
+              className="text-[11px] px-2.5 py-1.5 rounded-full border border-slate-600 bg-slate-900/80 text-slate-200 hover:bg-slate-800 active:scale-95"
+            >
+              ⟵ Prev
+            </button>
+            <button
+              onClick={() =>
+                onChangeIndex((prev) =>
+                  prev == null ? 0 : (prev + 1) % entries.length
+                )
+              }
+              className="text-[11px] px-3 py-1.5 rounded-full border border-slate-100 bg-slate-50 text-slate-900 hover:bg-white active:scale-95"
+            >
+              Next ⟶
+            </button>
+          </div>
         </div>
       </div>
     </div>
