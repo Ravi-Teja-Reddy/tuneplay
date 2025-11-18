@@ -1,0 +1,157 @@
+// src/App.jsx
+import { useEffect, useState } from "react";
+import { MOCK_SONGS } from "./constants";
+import { getThemeClasses, cycleTheme } from "./theme";
+import MoodSelector from "./components/MoodSelector";
+import SongGridSection from "./components/SongGridSection";
+import PlayerScreen from "./components/PlayerScreen";
+import MiniPlayer from "./components/MiniPlayer";
+import AddSongModal from "./components/AddSongModal";
+
+function App() {
+  const [theme, setThemeState] = useState("pastel"); // pastel | studio | neon
+  const [selectedMood, setSelectedMood] = useState(null);
+  const [currentSong, setCurrentSong] = useState(null);
+
+  // user-added songs (persisted)
+  const [userSongs, setUserSongs] = useState([]);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  const themeClasses = getThemeClasses(theme);
+
+  // Load user songs from localStorage once
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("tuneplay_user_songs");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setUserSongs(parsed);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load user songs", e);
+    }
+  }, []);
+
+  // Save user songs when they change
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "tuneplay_user_songs",
+        JSON.stringify(userSongs)
+      );
+    } catch (e) {
+      console.error("Failed to save user songs", e);
+    }
+  }, [userSongs]);
+
+  const allSongs = [...MOCK_SONGS, ...userSongs];
+
+  const filteredSongs = selectedMood
+    ? allSongs.filter((s) => s.mood === selectedMood)
+    : [];
+
+  const setTheme = (next) => setThemeState(next);
+
+  // handler when a new song is created in the modal
+  const handleAddSong = (songData) => {
+    setUserSongs((prev) => [...prev, songData]);
+    setIsAddModalOpen(false);
+  };
+
+  return (
+    <div
+      className={`min-h-screen flex flex-col relative overflow-hidden ${themeClasses.appBg} ${themeClasses.text}`}
+    >
+      {/* Soft gradient background blobs */}
+      <div className="pointer-events-none absolute inset-0 opacity-70">
+        <div className="absolute -top-32 -left-16 h-72 w-72 rounded-full blur-3xl bg-indigo-300/40" />
+        <div className="absolute top-40 -right-24 h-80 w-80 rounded-full blur-3xl bg-pink-300/40" />
+        <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full blur-3xl bg-sky-300/40" />
+      </div>
+
+      {/* Subtle grid overlay */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.18)_0,_transparent_55%),linear-gradient(to_bottom,rgba(148,163,184,0.25)_1px,transparent_1px),linear-gradient(to_right,rgba(148,163,184,0.18)_1px,transparent_1px)] bg-[size:auto,80px_80px,80px_80px] opacity-40 mix-blend-soft-light" />
+
+      {/* Content layer */}
+      <div className="relative flex flex-col min-h-screen">
+        {/* Header */}
+        <header
+          className={`flex items-center justify-between px-4 py-3 sm:px-8 border-b ${themeClasses.border} ${themeClasses.headerBg} backdrop-blur-md/80`}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className={`h-9 w-9 rounded-2xl ${themeClasses.logoBg} flex items-center justify-center font-bold text-base shadow-md shadow-indigo-500/30`}
+            >
+              🎧
+            </div>
+            <div className="flex flex-col leading-tight">
+              <span className="text-sm sm:text-base font-semibold tracking-tight">
+                TunePlay
+              </span>
+              <span className="text-[11px] sm:text-xs text-slate-500/80">
+                Tiny studio for your favourite moods
+              </span>
+            </div>
+          </div>
+
+          {/* Theme Switch */}
+          <button
+            onClick={() => setTheme(cycleTheme(theme))}
+            className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition flex items-center gap-1 shadow-sm`}
+          >
+            <span className="text-xs">🎨</span>
+            <span>Theme: {theme}</span>
+          </button>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 pb-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+            <div
+              className={`rounded-3xl border ${themeClasses.surfaceBorder} ${themeClasses.surfaceBg} backdrop-blur-xl shadow-[0_24px_80px_rgba(15,23,42,0.45)] p-4 sm:p-6 lg:p-8`}
+            >
+              {!currentSong ? (
+                !selectedMood ? (
+                  <MoodSelector
+                    onSelect={setSelectedMood}
+                    themeClasses={themeClasses}
+                  />
+                ) : (
+                  <SongGridSection
+                    selectedMood={selectedMood}
+                    setSelectedMood={setSelectedMood}
+                    songs={filteredSongs}
+                    onPlay={setCurrentSong}
+                    themeClasses={themeClasses}
+                    onAddSongRequested={() => setIsAddModalOpen(true)}
+                  />
+                )
+              ) : (
+                <PlayerScreen
+                  song={currentSong}
+                  onBack={() => setCurrentSong(null)}
+                  themeClasses={themeClasses}
+                />
+              )}
+            </div>
+          </div>
+        </main>
+
+        {/* Mini Player */}
+        <MiniPlayer currentSong={currentSong} themeClasses={themeClasses} />
+
+        {/* Add Song Modal */}
+        <AddSongModal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          onSave={handleAddSong}
+          defaultMood={selectedMood}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default App;
