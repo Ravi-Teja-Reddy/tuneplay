@@ -7,6 +7,7 @@ import SongGridSection from "./components/SongGridSection";
 import PlayerScreen from "./components/PlayerScreen";
 import MiniPlayer from "./components/MiniPlayer";
 import AddSongModal from "./components/AddSongModal";
+import SpotlightGallery from "./components/SpotlightGallery";
 
 function App() {
   const [theme, setThemeState] = useState("pastel"); // pastel | studio | neon
@@ -16,6 +17,9 @@ function App() {
   // user-added songs (persisted)
   const [userSongs, setUserSongs] = useState([]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // spotlight gallery view
+  const [showGallery, setShowGallery] = useState(false);
 
   const themeClasses = getThemeClasses(theme);
 
@@ -148,14 +152,28 @@ function App() {
             </div>
           </div>
 
-          {/* Theme Switch */}
-          <button
-            onClick={() => setTheme(cycleTheme(theme))}
-            className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition flex items-center gap-1 shadow-sm active:scale-95`}
-          >
-            <span className="text-xs">🎨</span>
-            <span>Theme: {theme}</span>
-          </button>
+          {/* Right-side controls: Gallery + Theme */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowGallery((v) => !v)}
+              className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border transition flex items-center gap-1 shadow-sm active:scale-95 ${
+                showGallery
+                  ? "border-indigo-500 bg-indigo-600 text-white hover:bg-indigo-700"
+                  : `${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90`
+              }`}
+            >
+              <span>✨</span>
+              <span>{showGallery ? "Close gallery" : "Spotlight gallery"}</span>
+            </button>
+
+            <button
+              onClick={() => setTheme(cycleTheme(theme))}
+              className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition flex items-center gap-1 shadow-sm active:scale-95`}
+            >
+              <span className="text-xs">🎨</span>
+              <span>Theme: {theme}</span>
+            </button>
+          </div>
         </header>
 
         {/* Main Content */}
@@ -165,7 +183,13 @@ function App() {
               className={`rounded-3xl border ${moodBorder} ${themeClasses.surfaceBg} backdrop-blur-xl shadow-[0_24px_80px_rgba(15,23,42,0.45)] p-4 sm:p-6 lg:p-8`}
             >
               <div className="transition-all duration-300 ease-out animate-[fadeInUp_0.3s_ease-out]">
-                {!currentSong ? (
+                {showGallery ? (
+                  <SpotlightGallery
+                    songs={allSongs}
+                    themeClasses={themeClasses}
+                    onBack={() => setShowGallery(false)}
+                  />
+                ) : !currentSong ? (
                   !selectedMood ? (
                     <MoodSelector
                       onSelect={setSelectedMood}
