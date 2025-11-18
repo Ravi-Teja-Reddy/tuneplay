@@ -7,15 +7,14 @@ import SpotlightOverlay from "./SpotlightOverlay";
 import LyricsEditorModal from "./LyricsEditorModal";
 import MoodWaves from "./MoodWaves";
 
-
 function PlayerScreen({ song, onBack, themeClasses }) {
   const [player, setPlayer] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [showLyrics, setShowLyrics] = useState(false);
 
   // 🌟 Multiple spotlights per song
-  const [spotlights, setSpotlights] = useState([]);          // [{id, time_sec, text}, ...]
-  const [triggeredIds, setTriggeredIds] = useState([]);      // ids triggered in this playback run
+  const [spotlights, setSpotlights] = useState([]); // [{id, time_sec, text}, ...]
+  const [triggeredIds, setTriggeredIds] = useState([]); // ids triggered in this playback run
   const [activeSpotlight, setActiveSpotlight] = useState(null); // currently visible spotlight (or null)
 
   const prevTimeRef = useRef(0);
@@ -145,7 +144,7 @@ function PlayerScreen({ song, onBack, themeClasses }) {
       if (!text || !text.trim()) return;
 
       const newSpotlight = {
-        id: Date.now(),          // simple unique id
+        id: Date.now(), // simple unique id
         time_sec: t,
         text: text.trim(),
       };
@@ -181,111 +180,136 @@ function PlayerScreen({ song, onBack, themeClasses }) {
 
   return (
     <div className="relative flex flex-col gap-4 sm:gap-6">
-      {/* Spotlight Overlay */}
-      {activeSpotlight && (
-        <SpotlightOverlay text={activeSpotlight.text} />
-      )}
+      {/* Background halo behind entire player area */}
+      <div
+        className="pointer-events-none absolute -inset-6 rounded-[2.25rem] opacity-60 blur-3xl
+                   bg-[conic-gradient(from_120deg,_rgba(129,140,248,0.25),rgba(236,72,153,0.25),rgba(56,189,248,0.25),rgba(129,140,248,0.25))]"
+      />
 
-      {/* Back */}
-      <button
-        onClick={onBack}
-        className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition w-fit flex items-center gap-1`}
-      >
-        <span>←</span>
-        <span>Back to mood</span>
-      </button>
+      {/* Foreground content */}
+      <div className="relative flex flex-col gap-4 sm:gap-6">
+        {/* Spotlight Overlay */}
+        {activeSpotlight && <SpotlightOverlay text={activeSpotlight.text} />}
 
-      {/* Title */}
-      <div className="flex flex-col gap-2 sm:gap-2.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight flex items-center gap-2">
-              {song.title}
-              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 text-[10px] px-2 py-0.5 text-indigo-700 border border-indigo-100">
+        {/* Back */}
+        <button
+          onClick={onBack}
+          className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm active:scale-95"
+
+        >
+          <span>←</span>
+          <span>Back to mood</span>
+        </button>
+
+        {/* Title + mood waves */}
+        <div className="flex flex-col gap-2 sm:gap-2.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight flex items-center gap-2 flex-wrap">
+                {song.title}
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 text-[10px] px-2 py-0.5 text-indigo-700 border border-indigo-100">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Now playing
+                </span>
+                {song.mood && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 text-[10px] px-2 py-0.5 text-slate-700 border border-slate-200/70">
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                    <span className="capitalize">{song.mood}</span>
+                  </span>
+                )}
+              </h2>
+              <p className="text-[11px] sm:text-xs text-slate-500">
+                Playing from YouTube • spotlight as many lines as you like
+              </p>
+            </div>
+            <MoodWaves mood={song.mood} size="sm" />
+          </div>
+        </div>
+
+        {/* Video + Lyrics layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1.3fr)] gap-4 lg:gap-6 items-start">
+          {/* YouTube Video + controls */}
+          <div className="flex flex-col gap-3">
+            {/* Status bar */}
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-2 text-[10px] text-slate-500">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Now playing
-              </span>
-            </h2>
-            <p className="text-[11px] sm:text-xs text-slate-500">
-              Playing from YouTube • spotlight as many lines as you like
+                <span>Live session</span>
+              </div>
+              <div className="h-1 w-24 rounded-full bg-gradient-to-r from-indigo-500 via-pink-500 to-sky-400 opacity-80" />
+            </div>
+
+            <div className="relative">
+              <div className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-indigo-500/40 via-pink-400/30 to-sky-400/40 blur-xl opacity-70" />
+              <div className="relative aspect-video rounded-3xl overflow-hidden border border-white/40 bg-slate-900 shadow-[0_20px_60px_rgba(15,23,42,0.8)]">
+                <YouTube
+                  videoId={song.youtube_id}
+                  opts={playerOptions}
+                  onReady={handleReady}
+                />
+              </div>
+            </div>
+
+            {/* Controls row */}
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <button
+                onClick={() => setShowLyrics((v) => !v)}
+                className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm active:scale-95"
+
+
+              >
+                <span>🎶</span>
+                <span>{showLyrics ? "Hide lyrics" : "Show lyrics"}</span>
+              </button>
+              <button
+                onClick={() => setIsLyricsEditorOpen(true)}
+                className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm active:scale-95"
+              >
+                <span>✍️</span>
+                <span>Edit lyrics</span>
+              </button>
+              <button
+                onClick={handleSetSpotlight}
+                className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm active:scale-95"
+
+              >
+                <span>✨</span>
+                <span>Spotlight moment</span>
+              </button>
+
+              {spotlights.length > 0 && (
+                <span className="text-[10px] sm:text-xs text-slate-500">
+                  {spotlights.length} spotlight
+                  {spotlights.length > 1 ? "s" : ""} saved
+                </span>
+              )}
+            </div>
+
+            <p className="text-[11px] text-slate-500">
+              Tip: write your own lines or paste full lyrics, then use{" "}
+              <span className="font-semibold">“Spotlight moment”</span> while the song
+              plays to make your favourite lines steal the screen.
             </p>
           </div>
-          <MoodWaves mood={song.mood} size="sm" />
-        </div>
-      </div>
 
-
-      {/* Video + Lyrics layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1.3fr)] gap-4 lg:gap-6 items-start">
-        {/* YouTube Video + controls */}
-        <div className="flex flex-col gap-3">
-          <div className="relative">
-            <div className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-indigo-500/40 via-pink-400/30 to-sky-400/40 blur-xl opacity-70" />
-            <div className="relative aspect-video rounded-3xl overflow-hidden border border-white/40 bg-slate-900 shadow-[0_20px_60px_rgba(15,23,42,0.8)]">
-              <YouTube
-                videoId={song.youtube_id}
-                opts={playerOptions}
-                onReady={handleReady}
-              />
-            </div>
-          </div>
-
-          {/* Controls row */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => setShowLyrics((v) => !v)}
-              className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm"
-            >
-              <span>🎶</span>
-              <span>{showLyrics ? "Hide lyrics" : "Show lyrics"}</span>
-            </button>
-            <button
-              onClick={() => setIsLyricsEditorOpen(true)}
-              className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm"
-            >
-              <span>✍️</span>
-              <span>Edit lyrics</span>
-            </button>
-            <button
-              onClick={handleSetSpotlight}
-              className="px-4 py-2 rounded-full text-xs sm:text-sm text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition flex items-center gap-2 shadow-md shadow-indigo-500/40"
-            >
-              <span>✨</span>
-              <span>Spotlight moment</span>
-            </button>
-
-            {spotlights.length > 0 && (
-              <span className="text-[10px] sm:text-xs text-slate-500">
-                {spotlights.length} spotlight
-                {spotlights.length > 1 ? "s" : ""} saved
-              </span>
-            )}
-          </div>
-
-          <p className="text-[11px] text-slate-500">
-            Tip: write your own lines or paste full lyrics, then use{" "}
-            <span className="font-semibold">“Spotlight moment”</span> while the song
-            plays to make your favourite lines steal the screen.
-          </p>
+          {/* Lyrics panel */}
+          {showLyrics && (
+            <LyricsPanel
+              songId={song.id}
+              lyrics={lyrics}
+              currentTime={currentTime}
+            />
+          )}
         </div>
 
-        {/* Lyrics panel */}
-        {showLyrics && (
-          <LyricsPanel
-            songId={song.id}
-            lyrics={lyrics}
-            currentTime={currentTime}
-          />
-        )}
+        {/* Lyrics editor modal */}
+        <LyricsEditorModal
+          isOpen={isLyricsEditorOpen}
+          onClose={() => setIsLyricsEditorOpen(false)}
+          initialLyrics={lyrics}
+          onSave={handleLyricsSave}
+        />
       </div>
-
-      {/* Lyrics editor modal */}
-      <LyricsEditorModal
-        isOpen={isLyricsEditorOpen}
-        onClose={() => setIsLyricsEditorOpen(false)}
-        initialLyrics={lyrics}
-        onSave={handleLyricsSave}
-      />
     </div>
   );
 }

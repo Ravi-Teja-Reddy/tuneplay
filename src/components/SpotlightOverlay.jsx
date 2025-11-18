@@ -11,6 +11,10 @@ function SpotlightOverlay({ text }) {
           <p className="relative mt-2 text-center text-[10px] sm:text-xs text-slate-400">
             Spotlight moment · tuned just for you
           </p>
+          <p className="text-center text-xl sm:text-2xl font-semibold text-slate-50 animate-[pulseSoft_1.6s_ease-in-out_infinite]">
+  {text}
+</p>
+
         </div>
       </div>
     );

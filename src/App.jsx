@@ -19,7 +19,7 @@ function App() {
 
   const themeClasses = getThemeClasses(theme);
 
-  // compute current active mood for background
+  // compute current active mood for background + border
   const activeMood = currentSong?.mood || selectedMood || null;
 
   // Load user songs from localStorage once
@@ -62,6 +62,18 @@ function App() {
     setUserSongs((prev) => [...prev, songData]);
     setIsAddModalOpen(false);
   };
+
+  // mood-based border for main glass card
+  const moodBorder =
+    activeMood === "chill"
+      ? "border-sky-300/60"
+      : activeMood === "energetic"
+      ? "border-orange-300/70"
+      : activeMood === "dance"
+      ? "border-fuchsia-300/70"
+      : activeMood === "sing"
+      ? "border-rose-300/70"
+      : themeClasses.surfaceBorder;
 
   return (
     <div
@@ -121,7 +133,8 @@ function App() {
         >
           <div className="flex items-center gap-3">
             <div
-              className={`h-9 w-9 rounded-2xl ${themeClasses.logoBg} flex items-center justify-center font-bold text-base shadow-md shadow-indigo-500/30`}
+              className={`h-9 w-9 rounded-2xl flex items-center justify-center font-bold text-base shadow-md shadow-indigo-500/30
+                          bg-gradient-to-tr from-indigo-500 via-sky-400 to-emerald-400 text-white`}
             >
               🎧
             </div>
@@ -138,7 +151,7 @@ function App() {
           {/* Theme Switch */}
           <button
             onClick={() => setTheme(cycleTheme(theme))}
-            className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition flex items-center gap-1 shadow-sm`}
+            className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition flex items-center gap-1 shadow-sm active:scale-95`}
           >
             <span className="text-xs">🎨</span>
             <span>Theme: {theme}</span>
@@ -149,31 +162,33 @@ function App() {
         <main className="flex-1 pb-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
             <div
-              className={`rounded-3xl border ${themeClasses.surfaceBorder} ${themeClasses.surfaceBg} backdrop-blur-xl shadow-[0_24px_80px_rgba(15,23,42,0.45)] p-4 sm:p-6 lg:p-8`}
+              className={`rounded-3xl border ${moodBorder} ${themeClasses.surfaceBg} backdrop-blur-xl shadow-[0_24px_80px_rgba(15,23,42,0.45)] p-4 sm:p-6 lg:p-8`}
             >
-              {!currentSong ? (
-                !selectedMood ? (
-                  <MoodSelector
-                    onSelect={setSelectedMood}
-                    themeClasses={themeClasses}
-                  />
+              <div className="transition-all duration-300 ease-out animate-[fadeInUp_0.3s_ease-out]">
+                {!currentSong ? (
+                  !selectedMood ? (
+                    <MoodSelector
+                      onSelect={setSelectedMood}
+                      themeClasses={themeClasses}
+                    />
+                  ) : (
+                    <SongGridSection
+                      selectedMood={selectedMood}
+                      setSelectedMood={setSelectedMood}
+                      songs={filteredSongs}
+                      onPlay={setCurrentSong}
+                      themeClasses={themeClasses}
+                      onAddSongRequested={() => setIsAddModalOpen(true)}
+                    />
+                  )
                 ) : (
-                  <SongGridSection
-                    selectedMood={selectedMood}
-                    setSelectedMood={setSelectedMood}
-                    songs={filteredSongs}
-                    onPlay={setCurrentSong}
+                  <PlayerScreen
+                    song={currentSong}
+                    onBack={() => setCurrentSong(null)}
                     themeClasses={themeClasses}
-                    onAddSongRequested={() => setIsAddModalOpen(true)}
                   />
-                )
-              ) : (
-                <PlayerScreen
-                  song={currentSong}
-                  onBack={() => setCurrentSong(null)}
-                  themeClasses={themeClasses}
-                />
-              )}
+                )}
+              </div>
             </div>
           </div>
         </main>

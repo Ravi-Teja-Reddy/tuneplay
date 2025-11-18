@@ -47,7 +47,9 @@ function LyricsPanel({ songId, lyrics, currentTime }) {
               key={idx}
               id={`lyric-${songId}-${idx}`}
               className={`text-xs sm:text-sm transition-all ${
-                isActive ? "text-slate-900 font-semibold" : "text-slate-500"
+                isActive
+                  ? "text-slate-900 font-semibold bg-indigo-50/80 rounded-md px-1 -mx-1"
+                  : "text-slate-500"
               }`}
             >
               {line.text}

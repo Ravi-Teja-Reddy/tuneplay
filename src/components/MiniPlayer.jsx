@@ -4,9 +4,12 @@ function MiniPlayer({ currentSong, themeClasses }) {
     if (!currentSong) return null;
   
     return (
-      <footer
-        className={`fixed bottom-0 inset-x-0 border-t ${themeClasses.border} ${themeClasses.footerBg} backdrop-blur-xl`}
+        <footer
+        className={`fixed bottom-0 inset-x-0 border-t ${themeClasses.border} ${themeClasses.footerBg} backdrop-blur-xl
+                    before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-[1px]
+                    before:bg-gradient-to-r before:from-transparent before:via-indigo-400/70 before:to-transparent`}
       >
+      
         <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center gap-3 sm:gap-4">
           <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl overflow-hidden bg-slate-300 shadow-sm">
             <img

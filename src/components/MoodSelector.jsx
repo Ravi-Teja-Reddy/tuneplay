@@ -11,9 +11,17 @@ function MoodSelector({ onSelect, themeClasses }) {
       </div>
 
       <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-center">
-        Set the <span className="text-indigo-600">mood</span>,  
-        we’ll tune the <span className="text-pink-500">vibes</span> 🎧
-      </h1>
+  Set the{" "}
+  <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500">
+    mood
+  </span>
+  , we’ll tune the{" "}
+  <span className="bg-clip-text text-transparent bg-gradient-to-r from-pink-500 via-rose-500 to-purple-500">
+    vibes
+  </span>{" "}
+  🎧
+</h1>
+
 
       <div className="flex flex-col items-center gap-2">
         <p className="text-xs sm:text-sm text-slate-500 max-w-xl text-center">

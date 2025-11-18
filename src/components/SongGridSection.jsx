@@ -27,17 +27,19 @@ function SongGridSection({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={onAddSongRequested}
-            className="text-[11px] sm:text-xs px-3 py-1.5 rounded-full border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center gap-1 transition"
-          >
+        <button
+  onClick={onAddSongRequested}
+  className="text-[11px] sm:text-xs px-3 py-1.5 rounded-full border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center gap-1 transition active:scale-95"
+>
+
             <span>➕</span>
             <span>Add song</span>
           </button>
           <button
-            onClick={() => setSelectedMood(null)}
-            className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition`}
-          >
+  onClick={() => setSelectedMood(null)}
+  className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition active:scale-95`}
+>
+
             Change mood
           </button>
         </div>
@@ -68,8 +70,11 @@ function SongCard({ song, onPlay, themeClasses }) {
   return (
     <button
       onClick={() => onPlay(song)}
-      className={`group flex flex-col rounded-2xl overflow-hidden border ${themeClasses.border} ${themeClasses.cardBg} shadow-sm hover:shadow-2xl hover:-translate-y-1.5 transition`}
+      className={`group flex flex-col rounded-2xl overflow-hidden border ${themeClasses.border} ${themeClasses.cardBg}
+                  shadow-sm hover:shadow-[0_18px_45px_rgba(15,23,42,0.35)]
+                  hover:-translate-y-2 transition-transform transition-shadow duration-300`}
     >
+
       <div className="relative aspect-video overflow-hidden">
         <img
           src={song.thumb_url}
