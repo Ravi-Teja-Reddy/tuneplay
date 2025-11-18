@@ -1,5 +1,6 @@
 // src/components/MoodSelector.jsx
 import { MOODS } from "../constants";
+import MoodWaves from "./MoodWaves";
 
 function MoodSelector({ onSelect, themeClasses }) {
   return (
@@ -14,10 +15,13 @@ function MoodSelector({ onSelect, themeClasses }) {
         we’ll tune the <span className="text-pink-500">vibes</span> 🎧
       </h1>
 
-      <p className="text-xs sm:text-sm text-slate-500 max-w-xl text-center">
-        Pick how you’re feeling right now. Chill study session, energetic walk,
-        dance break, or loud sing-along — TunePlay shapes the screen for you.
-      </p>
+      <div className="flex flex-col items-center gap-2">
+        <p className="text-xs sm:text-sm text-slate-500 max-w-xl text-center">
+          Pick how you’re feeling. Chill study session, energetic walk, dance break,
+          or loud sing-along — TunePlay shapes the screen for you.
+        </p>
+        <MoodWaves mood={null} size="sm" />
+      </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full max-w-2xl mt-2">
         {MOODS.map((mood) => (

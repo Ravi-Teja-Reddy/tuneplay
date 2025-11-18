@@ -19,6 +19,9 @@ function App() {
 
   const themeClasses = getThemeClasses(theme);
 
+  // compute current active mood for background
+  const activeMood = currentSong?.mood || selectedMood || null;
+
   // Load user songs from localStorage once
   useEffect(() => {
     try {
@@ -64,11 +67,47 @@ function App() {
     <div
       className={`min-h-screen flex flex-col relative overflow-hidden ${themeClasses.appBg} ${themeClasses.text}`}
     >
-      {/* Soft gradient background blobs */}
-      <div className="pointer-events-none absolute inset-0 opacity-70">
-        <div className="absolute -top-32 -left-16 h-72 w-72 rounded-full blur-3xl bg-indigo-300/40" />
-        <div className="absolute top-40 -right-24 h-80 w-80 rounded-full blur-3xl bg-pink-300/40" />
-        <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full blur-3xl bg-sky-300/40" />
+      {/* Mood-aware gradient background blobs */}
+      <div className="pointer-events-none absolute inset-0 opacity-75">
+        {!activeMood && (
+          <>
+            <div className="absolute -top-32 -left-16 h-72 w-72 rounded-full blur-3xl bg-indigo-300/40" />
+            <div className="absolute top-40 -right-24 h-80 w-80 rounded-full blur-3xl bg-pink-300/40" />
+            <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full blur-3xl bg-sky-300/40" />
+          </>
+        )}
+
+        {activeMood === "chill" && (
+          <>
+            <div className="absolute -top-40 -left-10 h-80 w-80 rounded-full blur-3xl bg-sky-300/55" />
+            <div className="absolute top-32 right-0 h-72 w-72 rounded-full blur-3xl bg-indigo-400/45" />
+            <div className="absolute bottom-0 left-1/4 h-64 w-64 rounded-full blur-3xl bg-emerald-300/40" />
+          </>
+        )}
+
+        {activeMood === "energetic" && (
+          <>
+            <div className="absolute -top-32 left-0 h-72 w-72 rounded-full blur-3xl bg-orange-400/60" />
+            <div className="absolute top-20 right-[-80px] h-80 w-80 rounded-full blur-3xl bg-red-500/55" />
+            <div className="absolute bottom-[-40px] left-1/3 h-72 w-72 rounded-full blur-3xl bg-yellow-300/60" />
+          </>
+        )}
+
+        {activeMood === "dance" && (
+          <>
+            <div className="absolute -top-36 left-[-40px] h-80 w-80 rounded-full blur-3xl bg-fuchsia-500/60" />
+            <div className="absolute top-32 right-[-60px] h-80 w-80 rounded-full blur-3xl bg-cyan-400/60" />
+            <div className="absolute bottom-[-30px] left-1/2 h-72 w-72 rounded-full blur-3xl bg-violet-500/55" />
+          </>
+        )}
+
+        {activeMood === "sing" && (
+          <>
+            <div className="absolute -top-36 left-[-30px] h-80 w-80 rounded-full blur-3xl bg-rose-400/55" />
+            <div className="absolute top-28 right-[-70px] h-80 w-80 rounded-full blur-3xl bg-purple-500/55" />
+            <div className="absolute bottom-[-20px] left-1/3 h-72 w-72 rounded-full blur-3xl bg-pink-300/60" />
+          </>
+        )}
       </div>
 
       {/* Subtle grid overlay */}

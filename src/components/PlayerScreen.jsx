@@ -5,6 +5,8 @@ import { MOCK_LYRICS } from "../constants";
 import LyricsPanel from "./LyricsPanel";
 import SpotlightOverlay from "./SpotlightOverlay";
 import LyricsEditorModal from "./LyricsEditorModal";
+import MoodWaves from "./MoodWaves";
+
 
 function PlayerScreen({ song, onBack, themeClasses }) {
   const [player, setPlayer] = useState(null);
@@ -194,18 +196,24 @@ function PlayerScreen({ song, onBack, themeClasses }) {
       </button>
 
       {/* Title */}
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl sm:text-2xl font-semibold tracking-tight flex items-center gap-2">
-          {song.title}
-          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 text-[10px] px-2 py-0.5 text-indigo-700 border border-indigo-100">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Now playing
-          </span>
-        </h2>
-        <p className="text-[11px] sm:text-xs text-slate-500">
-          Playing from YouTube • spotlight as many lines as you like
-        </p>
+      <div className="flex flex-col gap-2 sm:gap-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight flex items-center gap-2">
+              {song.title}
+              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 text-[10px] px-2 py-0.5 text-indigo-700 border border-indigo-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Now playing
+              </span>
+            </h2>
+            <p className="text-[11px] sm:text-xs text-slate-500">
+              Playing from YouTube • spotlight as many lines as you like
+            </p>
+          </div>
+          <MoodWaves mood={song.mood} size="sm" />
+        </div>
       </div>
+
 
       {/* Video + Lyrics layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1.3fr)] gap-4 lg:gap-6 items-start">
