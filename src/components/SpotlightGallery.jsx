@@ -17,7 +17,7 @@ function formatTime(sec) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-function SpotlightGallery({ songs, themeClasses, onBack }) {
+function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
   const [entries, setEntries] = useState([]);
   const [filterMood, setFilterMood] = useState("all");
 
@@ -154,6 +154,7 @@ function SpotlightGallery({ songs, themeClasses, onBack }) {
               key={entry.id}
               entry={entry}
               onDelete={handleDelete}
+              onOpen={onOpenSpotlight}
             />
           ))}
         </div>
@@ -178,20 +179,26 @@ function FilterChip({ label, value, active, onClick }) {
   );
 }
 
-function SpotlightCard({ entry, onDelete }) {
+function SpotlightCard({ entry, onDelete, onOpen }) {
   const chipClass =
     moodChipClasses[entry.mood] ||
     "bg-slate-50 text-slate-700 border-slate-200";
   const timeLabel = formatTime(entry.time_sec);
 
   return (
-    <div className="group relative rounded-2xl border border-slate-200 bg-white/90 shadow-sm hover:shadow-[0_18px_45px_rgba(15,23,42,0.22)] hover:-translate-y-1.5 transition overflow-hidden">
+    <div
+      className="group relative rounded-2xl border border-slate-200 bg-white/90 shadow-sm hover:shadow-[0_18px_45px_rgba(15,23,42,0.22)] hover:-translate-y-1.5 transition overflow-hidden cursor-pointer"
+      onClick={() => onOpen && onOpen(entry)}
+    >
       {/* Top gradient strip */}
       <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-pink-500 to-sky-400 opacity-70" />
 
       {/* Delete button */}
       <button
-        onClick={() => onDelete(entry.id, entry.songId)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(entry.id, entry.songId);
+        }}
         className="absolute top-2 right-2 h-6 w-6 rounded-full bg-white/90 border border-slate-200 flex items-center justify-center text-[11px] text-slate-500 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition active:scale-95"
         title="Delete this spotlight"
       >

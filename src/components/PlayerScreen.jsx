@@ -7,7 +7,7 @@ import SpotlightOverlay from "./SpotlightOverlay";
 import LyricsEditorModal from "./LyricsEditorModal";
 import MoodWaves from "./MoodWaves";
 
-function PlayerScreen({ song, onBack, themeClasses }) {
+function PlayerScreen({ song, onBack, themeClasses, startAt }) {
   const [player, setPlayer] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [showLyrics, setShowLyrics] = useState(false);
@@ -93,6 +93,20 @@ function PlayerScreen({ song, onBack, themeClasses }) {
     }, 400);
     return () => clearInterval(id);
   }, [player]);
+
+  // ⏩ Jump to a specific time when opened from gallery
+  useEffect(() => {
+    if (!player) return;
+    if (startAt == null) return;
+    try {
+      player.seekTo(startAt, true);
+      if (player.playVideo) {
+        player.playVideo();
+      }
+    } catch (e) {
+      console.error("Failed to seek to spotlight time", e);
+    }
+  }, [player, startAt]);
 
   // 🔄 Detect seeking backwards → allow re-triggering spotlights
   useEffect(() => {
@@ -194,8 +208,7 @@ function PlayerScreen({ song, onBack, themeClasses }) {
         {/* Back */}
         <button
           onClick={onBack}
-          className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm active:scale-95"
-
+          className={`text-[11px] sm:text-xs px-3 py-1.5 rounded-full border ${themeClasses.border} ${themeClasses.chipBg} hover:opacity-90 transition active:scale-95 w-fit flex items-center gap-1`}
         >
           <span>←</span>
           <span>Back to mood</span>
@@ -255,8 +268,6 @@ function PlayerScreen({ song, onBack, themeClasses }) {
               <button
                 onClick={() => setShowLyrics((v) => !v)}
                 className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm active:scale-95"
-
-
               >
                 <span>🎶</span>
                 <span>{showLyrics ? "Hide lyrics" : "Show lyrics"}</span>
@@ -270,8 +281,7 @@ function PlayerScreen({ song, onBack, themeClasses }) {
               </button>
               <button
                 onClick={handleSetSpotlight}
-                className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm active:scale-95"
-
+                className="px-4 py-2 rounded-full text-xs sm:text-sm text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition flex items-center gap-2 shadow-md shadow-indigo-500/40"
               >
                 <span>✨</span>
                 <span>Spotlight moment</span>
@@ -287,8 +297,8 @@ function PlayerScreen({ song, onBack, themeClasses }) {
 
             <p className="text-[11px] text-slate-500">
               Tip: write your own lines or paste full lyrics, then use{" "}
-              <span className="font-semibold">“Spotlight moment”</span> while the song
-              plays to make your favourite lines steal the screen.
+              <span className="font-semibold">“Spotlight moment”</span> while the
+              song plays to make your favourite lines steal the screen.
             </p>
           </div>
 

@@ -21,6 +21,10 @@ function App() {
   // spotlight gallery view
   const [showGallery, setShowGallery] = useState(false);
 
+  // when opening from gallery, tell PlayerScreen to jump to a time
+  // shape: { songId, time_sec } or null
+  const [pendingSpotlight, setPendingSpotlight] = useState(null);
+
   const themeClasses = getThemeClasses(theme);
 
   // compute current active mood for background + border
@@ -188,6 +192,29 @@ function App() {
                     songs={allSongs}
                     themeClasses={themeClasses}
                     onBack={() => setShowGallery(false)}
+                    onOpenSpotlight={(entry) => {
+                      const song = allSongs.find((s) => s.id === entry.songId);
+                      if (!song) return;
+
+                      // close gallery
+                      setShowGallery(false);
+
+                      // align mood with song
+                      setSelectedMood(song.mood || null);
+
+                      // open player with this song
+                      setCurrentSong(song);
+
+                      // set jump time if available
+                      if (entry.time_sec != null) {
+                        setPendingSpotlight({
+                          songId: song.id,
+                          time_sec: entry.time_sec,
+                        });
+                      } else {
+                        setPendingSpotlight(null);
+                      }
+                    }}
                   />
                 ) : !currentSong ? (
                   !selectedMood ? (
@@ -210,6 +237,12 @@ function App() {
                     song={currentSong}
                     onBack={() => setCurrentSong(null)}
                     themeClasses={themeClasses}
+                    startAt={
+                      pendingSpotlight &&
+                      pendingSpotlight.songId === currentSong.id
+                        ? pendingSpotlight.time_sec
+                        : null
+                    }
                   />
                 )}
               </div>
