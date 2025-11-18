@@ -44,6 +44,7 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
             id: spot.id,
             text: spot.text,
             time_sec: spot.time_sec,
+            note: spot.note || "",   // 🔹 include note
             songId: song.id,
             songTitle: song.title,
             mood: song.mood,
@@ -84,6 +85,43 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
     );
   };
 
+  // ✍️ Edit note for one spotlight
+  const handleEditNote = (entry) => {
+    const current = entry.note || "";
+    const next = window.prompt(
+      "Add a small note about why this line matters:",
+      current
+    );
+    if (next === null) return; // cancelled
+
+    const trimmed = next.trim();
+
+    try {
+      const key = `tuneplay_spotlights_${entry.songId}`;
+      const raw = window.localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const updatedSpots = parsed.map((s) =>
+            s.id === entry.id ? { ...s, note: trimmed } : s
+          );
+          window.localStorage.setItem(key, JSON.stringify(updatedSpots));
+        }
+      }
+    } catch (e) {
+      console.error("Failed to save note", e);
+    }
+
+    // update UI copy
+    setEntries((prev) =>
+      prev.map((e) =>
+        e.id === entry.id && e.songId === entry.songId
+          ? { ...e, note: trimmed }
+          : e
+      )
+    );
+  };
+
   const filteredEntries =
     filterMood === "all"
       ? entries
@@ -104,8 +142,8 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 max-w-xl">
             Every time you hit <span className="font-semibold">“Spotlight moment”</span>,
-            the line comes here. Think of this as a little wall of lyrics and
-            moments that meant something.
+            the line comes here. Add tiny notes to remember why each one felt
+            special.
           </p>
         </div>
 
@@ -149,12 +187,14 @@ function SpotlightGallery({ songs, themeClasses, onBack, onOpenSpotlight }) {
         </div>
       ) : (
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filteredEntries.map((entry) => (
+          {filteredEntries.map((entry, idx) => (
             <SpotlightCard
               key={entry.id}
               entry={entry}
+              index={idx}
               onDelete={handleDelete}
               onOpen={onOpenSpotlight}
+              onEditNote={handleEditNote}
             />
           ))}
         </div>
@@ -179,7 +219,7 @@ function FilterChip({ label, value, active, onClick }) {
   );
 }
 
-function SpotlightCard({ entry, onDelete, onOpen }) {
+function SpotlightCard({ entry, onDelete, onOpen, onEditNote, index }) {
   const chipClass =
     moodChipClasses[entry.mood] ||
     "bg-slate-50 text-slate-700 border-slate-200";
@@ -187,7 +227,8 @@ function SpotlightCard({ entry, onDelete, onOpen }) {
 
   return (
     <div
-      className="group relative rounded-2xl border border-slate-200 bg-white/90 shadow-sm hover:shadow-[0_18px_45px_rgba(15,23,42,0.22)] hover:-translate-y-1.5 transition overflow-hidden cursor-pointer"
+      className="group relative rounded-2xl border border-slate-200 bg-white/90 shadow-sm hover:shadow-[0_18px_45px_rgba(15,23,42,0.22)] hover:-translate-y-1.5 transition overflow-hidden cursor-pointer opacity-0 animate-[cardPop_0.35s_ease-out_forwards]"
+      style={{ animationDelay: `${index * 60}ms` }}
       onClick={() => onOpen && onOpen(entry)}
     >
       {/* Top gradient strip */}
@@ -206,7 +247,7 @@ function SpotlightCard({ entry, onDelete, onOpen }) {
       </button>
 
       <div className="p-3.5 sm:p-4 flex flex-col gap-3">
-        {/* Quote */}
+        {/* Quote + optional note */}
         <div className="relative">
           <div className="pointer-events-none absolute -left-1 -top-1 text-indigo-200 text-3xl leading-none select-none">
             “
@@ -214,39 +255,56 @@ function SpotlightCard({ entry, onDelete, onOpen }) {
           <p className="text-sm sm:text-[15px] font-semibold text-slate-900 leading-snug pl-3">
             {entry.text}
           </p>
+          {entry.note && (
+            <p className="mt-2 text-[11px] text-slate-500 italic pl-3">
+              {entry.note}
+            </p>
+          )}
         </div>
 
-        {/* Song meta */}
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl overflow-hidden bg-slate-200 flex-shrink-0">
-            {entry.thumb_url && (
-              <img
-                src={entry.thumb_url}
-                alt={entry.songTitle}
-                className="h-full w-full object-cover"
-              />
-            )}
-          </div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-xs font-medium text-slate-800 truncate">
-              {entry.songTitle}
-            </span>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border ${chipClass} px-2 py-0.5 text-[10px]`}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                <span className="truncate max-w-[80px] sm:max-w-[100px]">
-                  {entry.moodLabel}
-                </span>
-              </span>
-              {timeLabel && (
-                <span className="text-[10px] text-slate-500">
-                  at {timeLabel}
-                </span>
+        {/* Song meta + note button */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-10 w-10 rounded-xl overflow-hidden bg-slate-200 flex-shrink-0">
+              {entry.thumb_url && (
+                <img
+                  src={entry.thumb_url}
+                  alt={entry.songTitle}
+                  className="h-full w-full object-cover"
+                />
               )}
             </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs font-medium text-slate-800 truncate">
+                {entry.songTitle}
+              </span>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border ${chipClass} px-2 py-0.5 text-[10px]`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span className="truncate max-w-[80px] sm:max-w-[100px]">
+                    {entry.moodLabel}
+                  </span>
+                </span>
+                {timeLabel && (
+                  <span className="text-[10px] text-slate-500">
+                    at {timeLabel}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
+
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditNote(entry);
+            }}
+            className="text-[10px] sm:text-xs px-2.5 py-1 rounded-full border border-slate-200 bg-white/80 hover:bg-slate-50 text-slate-600 active:scale-95"
+          >
+            📝 {entry.note ? "Edit note" : "Add note"}
+          </button>
         </div>
       </div>
     </div>

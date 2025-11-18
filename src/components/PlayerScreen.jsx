@@ -13,9 +13,13 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
   const [showLyrics, setShowLyrics] = useState(false);
 
   // 🌟 Multiple spotlights per song
-  const [spotlights, setSpotlights] = useState([]); // [{id, time_sec, text}, ...]
+  const [spotlights, setSpotlights] = useState([]); // [{id, time_sec, text, note}, ...]
   const [triggeredIds, setTriggeredIds] = useState([]); // ids triggered in this playback run
   const [activeSpotlight, setActiveSpotlight] = useState(null); // currently visible spotlight (or null)
+
+  // 🎬 Highlight reel state
+  const [isReelPlaying, setIsReelPlaying] = useState(false);
+  const [reelIndex, setReelIndex] = useState(null); // which spotlight index we're on in the reel
 
   const prevTimeRef = useRef(0);
 
@@ -59,6 +63,8 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
     setActiveSpotlight(null);
     prevTimeRef.current = 0;
     setCurrentTime(0);
+    setIsReelPlaying(false);
+    setReelIndex(null);
   }, [song.id]);
 
   // 🎶 Load lyrics: MOCK + overrides from localStorage
@@ -118,10 +124,11 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
     prevTimeRef.current = currentTime;
   }, [currentTime]);
 
-  // 🌟 Decide when to trigger the next spotlight
+  // 🌟 Decide when to trigger the next spotlight overlay (normal playback)
   useEffect(() => {
     if (!spotlights.length) return;
     if (activeSpotlight) return; // wait until current overlay finishes
+    if (isReelPlaying) return;   // reel handles its own experience
 
     // find the earliest spotlight whose time has passed and hasn't fired yet
     const candidates = spotlights.filter(
@@ -132,7 +139,7 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
     const next = candidates.sort((a, b) => a.time_sec - b.time_sec)[0];
     setTriggeredIds((prev) => [...prev, next.id]);
     setActiveSpotlight(next);
-  }, [currentTime, spotlights, triggeredIds, activeSpotlight]);
+  }, [currentTime, spotlights, triggeredIds, activeSpotlight, isReelPlaying]);
 
   // ⏱ Auto-hide active spotlight after 2.5s
   useEffect(() => {
@@ -142,6 +149,43 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
     }, 2500);
     return () => clearTimeout(timeout);
   }, [activeSpotlight]);
+
+  // 🎬 Highlight reel effect: jump through all spotlights
+  useEffect(() => {
+    if (!isReelPlaying) return;
+    if (reelIndex == null) return;
+    if (!player) return;
+    if (!spotlights.length) {
+      setIsReelPlaying(false);
+      setReelIndex(null);
+      return;
+    }
+
+    // If we've reached the end, stop reel mode
+    if (reelIndex >= spotlights.length) {
+      setIsReelPlaying(false);
+      setReelIndex(null);
+      return;
+    }
+
+    const s = spotlights[reelIndex];
+
+    try {
+      player.seekTo(s.time_sec || 0, true);
+      if (player.playVideo) {
+        player.playVideo();
+      }
+    } catch (e) {
+      console.error("Failed to seek during reel", e);
+    }
+
+    // Show each spotlight for ~7s before jumping to the next
+    const handle = setTimeout(() => {
+      setReelIndex((prev) => (prev == null ? null : prev + 1));
+    }, 7000);
+
+    return () => clearTimeout(handle);
+  }, [isReelPlaying, reelIndex, player, spotlights]);
 
   // ➕ Add a new spotlight moment
   const handleSetSpotlight = async () => {
@@ -161,6 +205,7 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
         id: Date.now(), // simple unique id
         time_sec: t,
         text: text.trim(),
+        note: "",       // 🔹 NEW: empty note by default
       };
 
       const updated = [...spotlights, newSpotlight].sort(
@@ -182,6 +227,7 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
     }
   };
 
+  // ✍️ Save lyrics from editor
   const handleLyricsSave = (updatedLyrics) => {
     setLyrics(updatedLyrics);
     try {
@@ -190,6 +236,25 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
     } catch (e) {
       console.error("Failed to save lyrics", e);
     }
+  };
+
+  // 🎬 Start / stop highlight reel
+  const handleStartReel = () => {
+    if (!player) {
+      alert("Start the player first.");
+      return;
+    }
+    if (!spotlights.length) {
+      alert("No spotlight moments yet for this song.");
+      return;
+    }
+    setIsReelPlaying(true);
+    setReelIndex(0);
+  };
+
+  const handleStopReel = () => {
+    setIsReelPlaying(false);
+    setReelIndex(null);
   };
 
   return (
@@ -247,7 +312,9 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2 text-[10px] text-slate-500">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Live session</span>
+                <span>
+                  {isReelPlaying ? "Highlight reel playing" : "Live session"}
+                </span>
               </div>
               <div className="h-1 w-24 rounded-full bg-gradient-to-r from-indigo-500 via-pink-500 to-sky-400 opacity-80" />
             </div>
@@ -286,6 +353,15 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
                 <span>✨</span>
                 <span>Spotlight moment</span>
               </button>
+              <button
+                onClick={isReelPlaying ? handleStopReel : handleStartReel}
+                className="px-4 py-2 rounded-full text-xs sm:text-sm border border-slate-200 bg-white/80 hover:bg-slate-50 transition flex items-center gap-2 shadow-sm active:scale-95"
+              >
+                <span>🎬</span>
+                <span>
+                  {isReelPlaying ? "Stop reel" : "Spotlight reel"}
+                </span>
+              </button>
 
               {spotlights.length > 0 && (
                 <span className="text-[10px] sm:text-xs text-slate-500">
@@ -298,7 +374,9 @@ function PlayerScreen({ song, onBack, themeClasses, startAt }) {
             <p className="text-[11px] text-slate-500">
               Tip: write your own lines or paste full lyrics, then use{" "}
               <span className="font-semibold">“Spotlight moment”</span> while the
-              song plays to make your favourite lines steal the screen.
+              song plays to make your favourite lines steal the screen. Use{" "}
+              <span className="font-semibold">“Spotlight reel”</span> to jump
+              through all those moments like a little highlight trailer.
             </p>
           </div>
 
