@@ -14,15 +14,14 @@ function formatTime(sec) {
   const total = Math.floor(sec);
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
-  const mm = String(minutes).padStart(2, "0");
-  const ss = String(seconds).padStart(2, "0");
-  return `${mm}:${ss}`;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function SpotlightGallery({ songs, themeClasses, onBack }) {
   const [entries, setEntries] = useState([]);
   const [filterMood, setFilterMood] = useState("all");
 
+  // Load all spotlights from localStorage for all songs
   useEffect(() => {
     const moodMap = {};
     MOODS.forEach((m) => {
@@ -42,14 +41,13 @@ function SpotlightGallery({ songs, themeClasses, onBack }) {
         parsed.forEach((spot) => {
           if (!spot || !spot.text) return;
           collected.push({
-            spotlightId: spot.id,
+            id: spot.id,
             text: spot.text,
             time_sec: spot.time_sec,
             songId: song.id,
             songTitle: song.title,
             mood: song.mood,
-            moodLabel:
-              moodMap[song.mood]?.label || song.moodLabel || "Mood",
+            moodLabel: moodMap[song.mood]?.label || song.moodLabel || "Mood",
             youtube_id: song.youtube_id,
             thumb_url: song.thumb_url,
           });
@@ -59,12 +57,34 @@ function SpotlightGallery({ songs, themeClasses, onBack }) {
       }
     });
 
-    // newest first (by saved id which is Date.now)
-    collected.sort((a, b) => (b.spotlightId || 0) - (a.spotlightId || 0));
+    // newest first (Date.now ids)
+    collected.sort((a, b) => (b.id || 0) - (a.id || 0));
     setEntries(collected);
   }, [songs]);
 
-  const filtered =
+  // Delete a single spotlight (from localStorage + state)
+  const handleDelete = (spotlightId, songId) => {
+    try {
+      const key = `tuneplay_spotlights_${songId}`;
+      const raw = window.localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const filtered = parsed.filter((s) => s.id !== spotlightId);
+          window.localStorage.setItem(key, JSON.stringify(filtered));
+        }
+      }
+    } catch (e) {
+      console.error("Failed to delete spotlight from storage", e);
+    }
+
+    // update current list in UI
+    setEntries((prev) =>
+      prev.filter((e) => !(e.id === spotlightId && e.songId === songId))
+    );
+  };
+
+  const filteredEntries =
     filterMood === "all"
       ? entries
       : entries.filter((e) => e.mood === filterMood);
@@ -117,7 +137,7 @@ function SpotlightGallery({ songs, themeClasses, onBack }) {
       </div>
 
       {/* Content */}
-      {filtered.length === 0 ? (
+      {filteredEntries.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-xs sm:text-sm text-slate-500">
           No spotlight moments yet.
           <br />
@@ -129,8 +149,12 @@ function SpotlightGallery({ songs, themeClasses, onBack }) {
         </div>
       ) : (
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filtered.map((entry) => (
-            <SpotlightCard key={entry.spotlightId} entry={entry} />
+          {filteredEntries.map((entry) => (
+            <SpotlightCard
+              key={entry.id}
+              entry={entry}
+              onDelete={handleDelete}
+            />
           ))}
         </div>
       )}
@@ -154,14 +178,25 @@ function FilterChip({ label, value, active, onClick }) {
   );
 }
 
-function SpotlightCard({ entry }) {
-  const chipClass = moodChipClasses[entry.mood] || "bg-slate-50 text-slate-700 border-slate-200";
+function SpotlightCard({ entry, onDelete }) {
+  const chipClass =
+    moodChipClasses[entry.mood] ||
+    "bg-slate-50 text-slate-700 border-slate-200";
   const timeLabel = formatTime(entry.time_sec);
 
   return (
     <div className="group relative rounded-2xl border border-slate-200 bg-white/90 shadow-sm hover:shadow-[0_18px_45px_rgba(15,23,42,0.22)] hover:-translate-y-1.5 transition overflow-hidden">
       {/* Top gradient strip */}
       <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-pink-500 to-sky-400 opacity-70" />
+
+      {/* Delete button */}
+      <button
+        onClick={() => onDelete(entry.id, entry.songId)}
+        className="absolute top-2 right-2 h-6 w-6 rounded-full bg-white/90 border border-slate-200 flex items-center justify-center text-[11px] text-slate-500 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition active:scale-95"
+        title="Delete this spotlight"
+      >
+        ✕
+      </button>
 
       <div className="p-3.5 sm:p-4 flex flex-col gap-3">
         {/* Quote */}
